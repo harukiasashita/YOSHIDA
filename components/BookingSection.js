@@ -1,7 +1,9 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { SERVICE_MAP, STYLIST_MAP, TIME_SLOTS, DAY_NAMES } from '../lib/data';
+import { STYLIST_MAP, TIME_SLOTS, DAY_NAMES } from '../lib/data';
+import { fetchServices } from '../lib/servicesApi';
+import { createBooking } from '../lib/bookingsApi';
 
 // ---- Calendar sub-component ----
 function BookingCalendar({ onDateSelect, selectedDate }) {
@@ -142,9 +144,10 @@ function TimeSlotPicker({ selectedDate, selectedTime, onTimeSelect }) {
 }
 
 // ---- Summary ----
-function BookingSummary({ service, stylist, date, time }) {
+function BookingSummary({ service, stylist, date, time, serviceMap }) {
   if (!service || !date || !time) return null;
-  const svc = SERVICE_MAP[service];
+  const svc = serviceMap[service];
+  if (!svc) return null;
   const [y, m, d] = date.split('-');
   const dateObj = new Date(+y, +m - 1, +d);
   const dayName = DAY_NAMES[dateObj.getDay()];
@@ -185,9 +188,18 @@ export default function BookingSection({ onBookingSuccess }) {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [note, setNote] = useState('');
+  const [services, setServices] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
+
+  // id => service オブジェクトのマップ
+  const serviceMap = Object.fromEntries(services.map((s) => [s.id, s]));
 
   const headerRef = useRef(null);
   const formRef = useRef(null);
+
+  useEffect(() => {
+    fetchServices().then(setServices).catch(console.error);
+  }, []);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -221,18 +233,19 @@ export default function BookingSection({ onBookingSuccess }) {
 
   const prevStep = () => setStep((s) => s - 1);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!name || !phone || !email) {
       alert('必須項目をご入力ください');
       return;
     }
 
+    const svc = serviceMap[service];
     const booking = {
       id: 'BK' + Date.now().toString(36).toUpperCase(),
       service,
-      serviceName: SERVICE_MAP[service].name,
-      servicePrice: SERVICE_MAP[service].price,
+      serviceName: svc?.name || service,
+      servicePrice: svc?.price || '',
       stylist,
       stylistName: STYLIST_MAP[stylist],
       date: selectedDate,
@@ -245,22 +258,24 @@ export default function BookingSection({ onBookingSuccess }) {
       createdAt: new Date().toISOString(),
     };
 
-    const bookings = JSON.parse(localStorage.getItem('salon_bookings') || '[]');
-    bookings.push(booking);
-    localStorage.setItem('salon_bookings', JSON.stringify(bookings));
-
-    onBookingSuccess(booking);
-
-    // Reset form
-    setStep(1);
-    setService('');
-    setStylist('');
-    setSelectedDate('');
-    setSelectedTime('');
-    setName('');
-    setPhone('');
-    setEmail('');
-    setNote('');
+    setSubmitting(true);
+    try {
+      const saved = await createBooking(booking);
+      onBookingSuccess(saved);
+      setStep(1);
+      setService('');
+      setStylist('');
+      setSelectedDate('');
+      setSelectedTime('');
+      setName('');
+      setPhone('');
+      setEmail('');
+      setNote('');
+    } catch (err) {
+      alert('予約の送信に失敗しました: ' + err.message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const stepClass = (n) => {
@@ -300,14 +315,14 @@ export default function BookingSection({ onBookingSuccess }) {
             <div className={`form-panel${step === 1 ? ' active' : ''}`}>
               <h3 className="form-panel-title">メニューを選択してください</h3>
               <div className="service-select-grid">
-                {Object.entries(SERVICE_MAP).map(([key, svc]) => (
-                  <label className="service-option" key={key}>
+                {services.map((svc) => (
+                  <label className="service-option" key={svc.id}>
                     <input
                       type="radio"
                       name="service"
-                      value={key}
-                      checked={service === key}
-                      onChange={() => setService(key)}
+                      value={svc.id}
+                      checked={service === svc.id}
+                      onChange={() => setService(svc.id)}
                     />
                     <div className="service-option-card">
                       <span className="service-option-name">{svc.name}</span>
@@ -320,7 +335,7 @@ export default function BookingSection({ onBookingSuccess }) {
               </div>
 
               <h3 className="form-panel-title" style={{ marginTop: '2rem' }}>
-                スタイリストを選択
+                セラピストを選択
               </h3>
               <div className="stylist-select-grid">
                 <label className="stylist-option">
@@ -463,7 +478,7 @@ export default function BookingSection({ onBookingSuccess }) {
                   <textarea
                     id="customerNote"
                     rows="3"
-                    placeholder="ご希望のスタイルやご相談がございましたらご記入ください"
+                    placeholder="ご希望のコースやお体のお悩みがございましたらご記入ください"
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                   />
@@ -474,13 +489,14 @@ export default function BookingSection({ onBookingSuccess }) {
                 stylist={stylist}
                 date={selectedDate}
                 time={selectedTime}
+                serviceMap={serviceMap}
               />
               <div className="form-btn-group">
                 <button type="button" className="form-btn back-btn" onClick={prevStep}>
                   ← 戻る
                 </button>
-                <button type="submit" className="form-btn submit-btn">
-                  予約を確定する
+                <button type="submit" className="form-btn submit-btn" disabled={submitting}>
+                  {submitting ? '送信中...' : '予約を確定する'}
                 </button>
               </div>
             </div>

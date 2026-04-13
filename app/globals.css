@@ -1463,6 +1463,8 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
   padding: 2rem;
   max-width: 500px;
   width: 90%;
+  max-height: 90vh;
+  overflow-y: auto;
   position: relative;
   animation: modalInAdmin 0.3s;
 }
@@ -1545,3 +1547,36 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
   .admin-cal-cell { min-height: 70px; }
   .admin-cal-cell .cal-booking-dot { font-size: 0.55rem; padding: 0.1rem 0.3rem; }
 }
+
+/* ── Services Editor ── */
+.svc-editor-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.svc-editor-row {
+  display: flex; align-items: center; gap: 1rem;
+  background: var(--clr-surface); border: 1px solid var(--clr-border);
+  border-radius: 8px; padding: 0.75rem 1rem;
+}
+.svc-editor-thumb {
+  width: 72px; height: 54px; border-radius: 6px; overflow: hidden; flex-shrink: 0;
+  background: var(--clr-bg);
+}
+.svc-editor-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.svc-editor-thumb-placeholder { width: 100%; height: 100%; background: var(--clr-border); }
+.svc-editor-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+.svc-editor-name { font-size: 0.92rem; font-weight: 600; color: var(--clr-text); }
+.svc-editor-meta { font-size: 0.78rem; color: var(--clr-accent); }
+.svc-editor-desc { font-size: 0.75rem; color: var(--clr-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.svc-editor-actions { display: flex; align-items: center; gap: 0.4rem; flex-shrink: 0; }
+.svc-order-btn {
+  background: none; border: 1px solid var(--clr-border); color: var(--clr-muted);
+  border-radius: 4px; padding: 0.2rem 0.45rem; cursor: pointer; font-size: 0.7rem; line-height: 1;
+}
+.svc-order-btn:disabled { opacity: 0.3; cursor: default; }
+.svc-order-btn:not(:disabled):hover { background: var(--clr-bg); color: var(--clr-text); }
+.svc-label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.82rem; color: var(--clr-muted); }
+.svc-input {
+  width: 100%; padding: 0.5rem 0.7rem; border: 1px solid var(--clr-border);
+  border-radius: 6px; background: var(--clr-bg); color: var(--clr-text);
+  font-size: 0.88rem; font-family: inherit; box-sizing: border-box;
+}
+.svc-input:focus { outline: none; border-color: var(--clr-accent); }
+.svc-textarea { resize: vertical; min-height: 72px; }
